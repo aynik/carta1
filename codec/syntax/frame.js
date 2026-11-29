@@ -30,29 +30,53 @@ import { packBits, unpackBits, unpackSignedBits } from './bitstream.js'
  */
 
 /**
+ * Validate ATRAC1 per-band block modes.
+ *
+ * @param {number[]} blockModes
+ * @throws {RangeError} If any band block mode is unsupported
+ */
+function assertBlockModes(blockModes) {
+  if (
+    !blockModes ||
+    blockModes.length !== 3 ||
+    (blockModes[0] !== 0 && blockModes[0] !== 2) ||
+    (blockModes[1] !== 0 && blockModes[1] !== 2) ||
+    (blockModes[2] !== 0 && blockModes[2] !== 3)
+  ) {
+    throw new RangeError(`Invalid ATRAC1 block modes: ${blockModes}`)
+  }
+}
+
+/**
  * Serializes encoded frame data into binary format
  * @param {EncodedFrame} frameData - The encoded frame data to serialize
  * @returns {Uint8Array} Serialized frame data buffer
  */
 export function serializeFrame(frameData) {
   const buffer = new Uint8Array(SOUND_UNIT_SIZE)
-  const view = new DataView(buffer.buffer)
+  const payload = buffer.subarray(0, SOUND_UNIT_SIZE - 2)
 
   // Pack header (16 bits)
   const bfuIndex = BFU_AMOUNTS.indexOf(frameData.nBfu)
+  if (bfuIndex === -1) {
+    throw new RangeError(`Invalid ATRAC1 BFU count: ${frameData.nBfu}`)
+  }
+  assertBlockModes(frameData.blockModes)
+
   const header =
     ((2 - frameData.blockModes[0]) << 14) |
     ((2 - frameData.blockModes[1]) << 12) |
     ((3 - frameData.blockModes[2]) << 10) |
     (bfuIndex << 5)
 
-  view.setUint16(0, header, false)
+  buffer[0] = (header >> 8) & 0xff
+  buffer[1] = header & 0xff
   let bitPosition = FRAME_HEADER_BITS
 
   // Pack word lengths (4 bits each)
   for (let i = 0; i < frameData.nBfu; i++) {
     packBits(
-      buffer,
+      payload,
       bitPosition,
       frameData.wordLengthIndices[i],
       FRAME_WORD_LENGTH_BITS
@@ -63,7 +87,7 @@ export function serializeFrame(frameData) {
   // Pack scale factors (6 bits each)
   for (let i = 0; i < frameData.nBfu; i++) {
     packBits(
-      buffer,
+      payload,
       bitPosition,
       frameData.scaleFactorIndices[i],
       FRAME_SCALE_FACTOR_BITS
@@ -79,7 +103,7 @@ export function serializeFrame(frameData) {
       for (const coefficient of coefficients) {
         const value =
           coefficient < 0 ? coefficient + (1 << bitsPerSample) : coefficient
-        packBits(buffer, bitPosition, value, bitsPerSample)
+        packBits(payload, bitPosition, value, bitsPerSample)
         bitPosition += bitsPerSample
       }
     }
@@ -103,15 +127,16 @@ export function deserializeFrame(buffer) {
     throw new Error(`Frame must be ${SOUND_UNIT_SIZE} bytes`)
   }
 
-  const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+  const payload = buffer.subarray(0, SOUND_UNIT_SIZE - 2)
 
   // Unpack header
-  const header = view.getUint16(0, false)
+  const header = (buffer[0] << 8) | buffer[1]
   const blockModes = [
     2 - ((header >> 14) & 3),
     2 - ((header >> 12) & 3),
     3 - ((header >> 10) & 3),
   ]
+  assertBlockModes(blockModes)
   const bfuIndex = (header >> 5) & 7
   const nBfu = BFU_AMOUNTS[bfuIndex]
 
@@ -121,7 +146,7 @@ export function deserializeFrame(buffer) {
   const wordLengthIndices = new Int32Array(nBfu)
   for (let i = 0; i < nBfu; i++) {
     wordLengthIndices[i] = unpackBits(
-      buffer,
+      payload,
       bitPosition,
       FRAME_WORD_LENGTH_BITS
     )
@@ -132,7 +157,7 @@ export function deserializeFrame(buffer) {
   const scaleFactorIndices = new Int32Array(nBfu)
   for (let i = 0; i < nBfu; i++) {
     scaleFactorIndices[i] = unpackBits(
-      buffer,
+      payload,
       bitPosition,
       FRAME_SCALE_FACTOR_BITS
     )
@@ -148,7 +173,7 @@ export function deserializeFrame(buffer) {
 
     if (bitsPerSample > 0) {
       for (let j = 0; j < bfuSize; j++) {
-        coefficients[j] = unpackSignedBits(buffer, bitPosition, bitsPerSample)
+        coefficients[j] = unpackSignedBits(payload, bitPosition, bitsPerSample)
         bitPosition += bitsPerSample
       }
     }

@@ -48,6 +48,18 @@ describe('Serialization', () => {
       expect(() => deserializeFrame(invalidBuffer)).toThrow()
     })
 
+    it('rejects invalid nBfu and blockModes on serialize and deserialize', () => {
+      const badBfu = { ...createMockFrameData(), nBfu: 19 }
+      expect(() => serializeFrame(badBfu)).toThrow(RangeError)
+
+      const badMode = { ...createMockFrameData(), blockModes: [1, 0, 0] }
+      expect(() => serializeFrame(badMode)).toThrow(RangeError)
+
+      const frame = serializeFrame(createMockFrameData())
+      frame[0] = 0xc0 // low band code 3 -> mode -1
+      expect(() => deserializeFrame(frame)).toThrow(RangeError)
+    })
+
     it('mirrors header in final two bytes and preserves payload byte 209', () => {
       const wordLengthIndices = new Int32Array(52).fill(1)
       wordLengthIndices[44] = 3

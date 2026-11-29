@@ -5,9 +5,8 @@
  * for the Carta1 audio codec. It provides functions to convert floating-point frequency
  * domain data into integer representations suitable for bitstream encoding.
  *
- * The quantization process uses configurable scale factors to maintain audio quality
- * while achieving the target compression ratio. The module supports both uniform
- * and non-uniform quantization schemes based on perceptual importance.
+ * The quantization process uses per-BFU scale factors and uniform mid-tread
+ * quantization to convert MDCT coefficients into signed bit-packed integers.
  */
 
 import { QUANTIZATION_SIGN_BIT_SHIFT } from '../core/constants.js'
@@ -24,7 +23,6 @@ export function quantize(coefficients, scaleFactorIndex, bitsPerSample) {
   const length = coefficients.length
   const out = new Int32Array(length)
   if (bitsPerSample === 0) {
-    out.fill(0, 0, length)
     return out
   }
 
@@ -37,8 +35,13 @@ export function quantize(coefficients, scaleFactorIndex, bitsPerSample) {
 
   for (let i = 0; i < length; i++) {
     const x = coefficients[i] * normFactor
-    const y = (x + (x >= 0 ? 0.5 : -0.5)) | 0
-    out[i] = y > hi ? hi : y < lo ? lo : y
+    if (x >= hi) {
+      out[i] = hi
+    } else if (x <= lo) {
+      out[i] = lo
+    } else {
+      out[i] = (x + (x >= 0 ? 0.5 : -0.5)) | 0
+    }
   }
 
   return out

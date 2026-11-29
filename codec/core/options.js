@@ -95,10 +95,27 @@ class EncoderOptions {
 
     const meta = this.metadata[key]
 
-    // Skip range validation for array types
-    if (meta.type !== 'array') {
+    if (meta.type === 'array') {
+      if (
+        value !== null &&
+        (!Array.isArray(value) ||
+          value.length !== 3 ||
+          (value[0] !== 0 && value[0] !== 2) ||
+          (value[1] !== 0 && value[1] !== 2) ||
+          (value[2] !== 0 && value[2] !== 3))
+      ) {
+        throw new Error(
+          `Value for ${key} must be null or [0|2, 0|2, 0|3], got ${value}`
+        )
+      }
+    } else {
       const [min, max] = meta.range
-      if (value < min || value > max) {
+      if (
+        typeof value !== 'number' ||
+        !Number.isFinite(value) ||
+        value < min ||
+        value > max
+      ) {
         throw new Error(
           `Value for ${key} must be between ${min} and ${max}, got ${value}`
         )

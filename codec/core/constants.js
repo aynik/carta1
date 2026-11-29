@@ -2,12 +2,11 @@
  * Carta1 scalar format constants.
  */
 
-export const PCM16_FULL_SCALE = 32768
 export const PCM16_NORM_GAIN = 2
 
 export const SAMPLE_RATE = 44100
 export const SAMPLES_PER_FRAME = 512
-export const FRAME_RATE = SAMPLE_RATE / SAMPLES_PER_FRAME
+const FRAME_RATE = SAMPLE_RATE / SAMPLES_PER_FRAME
 
 export const AEA_HEADER_SIZE = 2048
 export const AEA_TITLE_OFFSET = 4
@@ -28,7 +27,6 @@ export const BITRATE_PER_CHANNEL = SOUND_UNIT_SIZE * FRAME_RATE * 8
 export const NUM_BFUS = 52
 export const MAX_BFU_SIZE = 20
 export const BITS_PER_BFU_METADATA = 10
-export const BFU_AMOUNTS_COUNT = 8
 
 export const MDCT_SIZE_SHORT = 64
 export const MDCT_SIZE_LONG_LOW_MID = 256

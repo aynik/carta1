@@ -62,6 +62,14 @@ describe('Quantization', () => {
       expect(quantized[0]).toBe(quantRange)
       expect(quantized[1]).toBe(-quantRange)
     })
+
+    it('clamps extreme out-of-range amplitudes without int32 wraparound', () => {
+      const bits = 16
+      const quantRange = (1 << (bits - 1)) - 1
+      const quantized = quantize(new Float32Array([1e6, -1e6]), 0, bits)
+      expect(quantized[0]).toBe(quantRange)
+      expect(quantized[1]).toBe(-quantRange)
+    })
   })
 
   describe('groupIntoBFUs', () => {

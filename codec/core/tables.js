@@ -46,7 +46,7 @@ export const WINDOW_SHORT = (() => {
   return table
 })()
 
-export const QMF_COEFFS = new Float32Array([
+const QMF_COEFFS = new Float32Array([
   -0.00001461907, -0.00009205479, -0.000056157569, 0.00030117269, 0.0002422519,
   -0.00085293897, -0.0005205574, 0.0020340169, 0.00078333891, -0.0042153862,
   -0.00075614988, 0.0078402944, -0.000061169922, -0.01344162, 0.0024626821,
@@ -54,7 +54,7 @@ export const QMF_COEFFS = new Float32Array([
   -0.043596379, -0.099384367, 0.13207909, 0.46424159,
 ])
 
-export const QMF_WINDOW = (() => {
+const QMF_WINDOW = (() => {
   const window = new Float32Array(QMF_TAPS)
   for (let i = 0; i < 24; i++) {
     window[i] = QMF_COEFFS[i] * 2.0

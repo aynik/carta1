@@ -13,6 +13,11 @@ describe('EncoderOptions', () => {
     const options = new EncoderOptions()
     expect(() => options.setValue('transientThresholdLow', 10)).toThrow()
     expect(() => options.setValue('transientThresholdLow', 0.0)).toThrow()
+    expect(() => options.setValue('allocationBias', Number.NaN)).toThrow()
+    expect(() => options.setValue('allocationBias', null)).toThrow()
+    expect(() => options.setValue('fixedBlockModes', [1, 0, 0])).toThrow()
+    expect(() => options.setValue('fixedBlockModes', [2, 2, 3])).not.toThrow()
+    expect(() => options.setValue('fixedBlockModes', null)).not.toThrow()
   })
 
   it('should reject unknown options', () => {

@@ -22,6 +22,11 @@ export function throwError(msg) {
  */
 export function pipe(context, ...stages) {
   const operations = stages.map((stage) => stage(context))
-  return (input) =>
-    operations.reduce((value, operation) => operation(value), input)
+  return (input) => {
+    let value = input
+    for (let i = 0; i < operations.length; i++) {
+      value = operations[i](value)
+    }
+    return value
+  }
 }
