@@ -169,7 +169,21 @@ class NativeBuffer extends Uint8Array {
     )
   }
   static decode(buffer, encoding = 'utf8', start = 0, end = buffer.length) {
-    return new NativeTextDecoder().decode(buffer.subarray(start, end))
+    const view = buffer.subarray(start, end)
+    if (
+      encoding === 'ascii' ||
+      encoding === 'latin1' ||
+      encoding === 'binary'
+    ) {
+      let output = ''
+      for (let i = 0; i < view.length; i++) {
+        output += String.fromCharCode(
+          encoding === 'ascii' ? view[i] & 0x7f : view[i]
+        )
+      }
+      return output
+    }
+    return new NativeTextDecoder().decode(view)
   }
 }
 
@@ -940,6 +954,12 @@ function recordArrayField(name, type) {
   else if (arrayFields.get(name) !== type) arrayFields.set(name, null)
 }
 
+/** Record a matrix row type only when its explicit initializers agree. */
+function recordMatrixField(name, type) {
+  if (!matrixFields.has(name)) matrixFields.set(name, type)
+  else if (matrixFields.get(name) !== type) matrixFields.set(name, null)
+}
+
 /**
  * Translate a documented numeric type without guessing an array representation.
  *
@@ -1008,6 +1028,7 @@ function numericShape(node, scope, visited = new Set()) {
         ? 'integer'
         : 'number'
     visited.add(binding)
+    if (binding.constantViolations.length) return null
     return numericShape(binding.path.node?.init, binding.path.scope, visited)
   }
   if (
@@ -1182,8 +1203,8 @@ function collectNumericFields(directory) {
             ObjectProperty(p) {
               if (!p.parentPath.isObjectExpression()) return
               const row = rowType(p.node.value, p.scope)
-              if (row && t.isIdentifier(p.node.key))
-                matrixFields.set(p.node.key.name, row)
+              if (t.isIdentifier(p.node.key))
+                recordMatrixField(p.node.key.name, row)
               if (t.isIdentifier(p.node.key))
                 recordArrayField(
                   p.node.key.name,
@@ -1220,8 +1241,10 @@ function collectNumericFields(directory) {
                 p.node.left.property.name,
                 arrayType(p.node.right, p.scope)
               )
-              const row = rowType(p.node.right, p.scope)
-              if (row) matrixFields.set(p.node.left.property.name, row)
+              recordMatrixField(
+                p.node.left.property.name,
+                rowType(p.node.right, p.scope)
+              )
               const shape = numericShape(p.node.right, p.scope)
               if (shape === 'array')
                 numericArrayFields.add(p.node.left.property.name)
@@ -1407,6 +1430,7 @@ function transformForNative(source, relative) {
       () => ({
         visitor: {
           ReferencedIdentifier(p) {
+            if (p.parentPath.isExportSpecifier()) return
             const binding = p.scope.getBinding(p.node.name)
             if (binding?.kind !== 'module') return
             const declaration = binding.path.parentPath.node
@@ -1419,8 +1443,13 @@ function transformForNative(source, relative) {
             )
               return
             const value = constants[binding.path.node.imported?.name]
-            if (typeof value === 'number' && Number.isFinite(value))
-              p.replaceWith(t.numericLiteral(value))
+            if (typeof value === 'number' && Number.isFinite(value)) {
+              p.replaceWith(
+                value < 0
+                  ? t.unaryExpression('-', t.numericLiteral(-value))
+                  : t.numericLiteral(value)
+              )
+            }
           },
           Program: {
             enter(p, state) {
