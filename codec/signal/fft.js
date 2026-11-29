@@ -12,14 +12,13 @@ export class FFT {
     const size = real.length
     if (size === 1) return
 
-    const bits = Math.log2(size)
-    for (let index = 0; index < size; index++) {
-      let reversed = 0
-      let remaining = index
-      for (let bit = 0; bit < bits; bit++) {
-        reversed = (reversed << 1) | (remaining & 1)
-        remaining >>= 1
+    for (let index = 1, reversed = 0; index < size; index++) {
+      let bit = size >> 1
+      while (reversed & bit) {
+        reversed ^= bit
+        bit >>= 1
       }
+      reversed ^= bit
       if (reversed > index) {
         const realValue = real[index]
         real[index] = real[reversed]

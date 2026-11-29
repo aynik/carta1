@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { decodeAeaPcm, encodeAeaPcm } from '../codec/index'
 import { BufferPool } from '../codec/state/storage'
-import { synthesizeSpectrum } from '../codec/synthesis/bands'
+import { synthesizeSpectrum } from '../codec/synthesis/spectrum'
 import {
   SAMPLES_PER_FRAME,
   STREAM_PRIMING_SAMPLES,

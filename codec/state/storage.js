@@ -15,24 +15,39 @@ import { MdctScratch, QmfScratch } from './transform.js'
  * - `scratch` is private to one algorithm call and carries no stage meaning.
  */
 export class BufferPool {
-  /** Allocate neutral encoder and decoder storage. */
+  /** Defer encoder and decoder storage until each direction is requested. */
   constructor() {
-    this.encoder = {
-      state: new EncoderState(),
-      scratch: {
-        qmf: new QmfScratch(),
-        transient: new TransientAnalysisScratch(),
-        mdct: new MdctScratch(),
-        allocation: new SoundUnitAllocationScratch(),
-      },
-    }
+    this._encoder = null
+    this._decoder = null
+  }
 
-    this.decoder = {
-      state: new DecoderState(),
-      scratch: {
-        mdct: new MdctScratch(),
-        qmf: new QmfScratch(),
-      },
+  /** @returns {object} Reusable encoder state and scratch storage. */
+  get encoder() {
+    if (!this._encoder) {
+      this._encoder = {
+        state: new EncoderState(),
+        scratch: {
+          qmf: new QmfScratch(),
+          transient: new TransientAnalysisScratch(),
+          mdct: new MdctScratch(),
+          allocation: new SoundUnitAllocationScratch(),
+        },
+      }
     }
+    return this._encoder
+  }
+
+  /** @returns {object} Reusable decoder state and scratch storage. */
+  get decoder() {
+    if (!this._decoder) {
+      this._decoder = {
+        state: new DecoderState(),
+        scratch: {
+          mdct: new MdctScratch(),
+          qmf: new QmfScratch(),
+        },
+      }
+    }
+    return this._decoder
   }
 }

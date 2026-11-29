@@ -50,7 +50,6 @@ describe('BufferPool', () => {
     expect(
       pool.encoder.scratch.mdct.transformBuffers[MDCT_SIZE_SHORT].length
     ).toBe(64)
-    expect(pool.encoder.scratch.mdct.transformBuffers[128].length).toBe(128)
     expect(
       pool.encoder.scratch.mdct.transformBuffers[MDCT_SIZE_LONG_LOW_MID].length
     ).toBe(256)
@@ -59,17 +58,11 @@ describe('BufferPool', () => {
     ).toBe(512)
 
     // QMF work buffers
-    expect(pool.encoder.scratch.qmf.analysisWindows[128].length).toBe(
-      QMF_ANALYSIS_DELAY_SAMPLES + 128
-    )
     expect(pool.encoder.scratch.qmf.analysisWindows[256].length).toBe(
       QMF_ANALYSIS_DELAY_SAMPLES + 256
     )
     expect(pool.encoder.scratch.qmf.analysisWindows[512].length).toBe(
       QMF_ANALYSIS_DELAY_SAMPLES + 512
-    )
-    expect(pool.encoder.scratch.qmf.highBandWindows[128].length).toBe(
-      QMF_HIGH_BAND_DELAY + 128
     )
     expect(pool.encoder.scratch.qmf.highBandWindows[256].length).toBe(
       QMF_HIGH_BAND_DELAY + 256
@@ -150,7 +143,7 @@ describe('BufferPool', () => {
     const checkZero = (arr) => expect(arr.every((v) => v === 0)).toBe(true)
 
     checkZero(pool.encoder.scratch.mdct.transformBuffers[64])
-    checkZero(pool.encoder.scratch.qmf.analysisWindows[128])
+    checkZero(pool.encoder.scratch.qmf.analysisWindows[256])
     checkZero(pool.encoder.state.qmfAnalysisDelays.lowBand)
     checkZero(pool.encoder.state.transientDetection[0])
     checkZero(pool.encoder.scratch.transient.fft[128].magnitudes)
@@ -165,7 +158,20 @@ describe('BufferPool', () => {
     checkZero(pool.decoder.state.qmfHighBandDelay)
     checkZero(pool.decoder.state.imdctOverlap[0])
     checkZero(pool.decoder.scratch.mdct.fftBuffers[16].real)
-    checkZero(pool.decoder.scratch.qmf.analysisWindows[128])
+    checkZero(pool.decoder.scratch.qmf.highBandWindows[256])
+  })
+
+  it('allocates encoder and decoder sides lazily', () => {
+    const pool = new BufferPool()
+    expect(pool._encoder).toBeNull()
+    expect(pool._decoder).toBeNull()
+
+    const enc = pool.encoder
+    expect(pool._encoder).toBe(enc)
+    expect(pool._decoder).toBeNull()
+
+    const dec = pool.decoder
+    expect(pool._decoder).toBe(dec)
   })
 
   it('resets encoder and decoder stream state in place without replacing typed arrays', () => {

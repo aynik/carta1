@@ -40,10 +40,6 @@ class MdctBase {
  * Forward MDCT transform
  */
 export class MDCT extends MdctBase {
-  constructor(size, scale) {
-    super(size, scale)
-  }
-
   /**
    * Perform forward MDCT transform
    * @param {Float32Array} input - Time-domain input samples
@@ -75,9 +71,6 @@ export class MDCT extends MdctBase {
 
     const n4 = quarterSize
     const n34 = 3 * n4
-
-    real.fill(0)
-    imag.fill(0)
 
     // Pre-FFT butterfly
     for (let i = 0; i < n4; i += 2) {
@@ -168,9 +161,6 @@ export class IMDCT extends MdctBase {
 
     const n4 = quarterSize
     const n34 = 3 * n4
-
-    real.fill(0)
-    imag.fill(0)
 
     // Pre-FFT processing
     for (let i = 0; i < fftSize; i++) {

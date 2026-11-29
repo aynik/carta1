@@ -38,9 +38,6 @@ import {
  * @property {Int32Array} refinedScaleFactorIndices
  */
 
-/** @type {SoundUnitAllocationSolverScratch} */
-const defaultScratch = new SoundUnitAllocationScratch()
-
 /**
  * Solve word-length allocation for one legal BFU count ceiling.
  *
@@ -127,7 +124,7 @@ export function solve(
   scratch = null
 ) {
   /** @type {SoundUnitAllocationSolverScratch} */
-  const scratchBuffer = scratch ?? defaultScratch
+  const scratchBuffer = scratch ?? new SoundUnitAllocationScratch()
   const energies = scratchBuffer.energies
   const maxAmplitudes = scratchBuffer.maxAmplitudes
   const initialScaleFactorIndices = scratchBuffer.initialScaleFactorIndices
@@ -298,7 +295,7 @@ export function solve(
   return {
     bfuCount: bestBfuCount,
     allocation: selectedWordLengths.slice(0, bestBfuCount),
-    scaleFactorIndices: refinedScaleFactorIndices.slice(0, maxBfuCount),
+    scaleFactorIndices: refinedScaleFactorIndices.slice(0, bestBfuCount),
   }
 }
 

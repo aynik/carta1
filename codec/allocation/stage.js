@@ -42,7 +42,7 @@ export function allocate(context) {
       bfuData,
       bfuSizes,
       nBfu,
-      scaleFactorIndices: result.scaleFactorIndices.slice(0, nBfu),
+      scaleFactorIndices: result.scaleFactorIndices,
       wordLengthIndices: result.allocation,
       blockModes,
     }

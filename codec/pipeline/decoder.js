@@ -8,7 +8,7 @@
 import { dequantize } from '../dequantization.js'
 import { initializeDecoderStream } from '../state/decoder.js'
 import { BufferPool } from '../state/storage.js'
-import { synthesize } from '../synthesis/stage.js'
+import { synthesize } from '../synthesis.js'
 import { pipe } from '../utils.js'
 
 /**

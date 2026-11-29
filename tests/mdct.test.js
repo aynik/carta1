@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { MDCT, IMDCT } from '../codec/signal/mdct'
-import { overlapAdd } from '../codec/synthesis/bands'
+import { overlapAdd } from '../codec/synthesis/spectrum'
 import { BufferPool } from '../codec/state/storage'
 
 describe('MDCT and IMDCT', () => {

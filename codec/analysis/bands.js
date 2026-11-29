@@ -23,7 +23,7 @@ function analyzePair(input, delay, scratch) {
 
   const sampleCount = input.length / 2
   const bands = [new Float32Array(sampleCount), new Float32Array(sampleCount)]
-  analyzeQmf(window, bands, scratch)
+  analyzeQmf(window, bands)
   delay.set(
     window.subarray(input.length, input.length + QMF_ANALYSIS_DELAY_SAMPLES)
   )

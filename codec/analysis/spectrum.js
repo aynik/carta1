@@ -38,40 +38,20 @@ export function transformSpectrum(context) {
   /**
    * @param {Float32Array} samples
    * @param {i32} bandIndex
-   * @param {i32} blockMode
-   * @param {Float32Array} overlapBuffer
-   * @returns {Float32Array}
-   */
-  function transformBand(samples, bandIndex, blockMode, overlapBuffer) {
-    const config = MDCT_BAND_CONFIGS[bandIndex]
-
-    if (blockMode === 0) {
-      return transformLongBlock(
-        samples,
-        bandIndex,
-        config,
-        longMdcts[bandIndex],
-        overlapBuffer
-      )
-    }
-
-    return transformShortBlocks(samples, bandIndex, config, overlapBuffer)
-  }
-
-  /**
-   * @param {Float32Array} samples
-   * @param {i32} bandIndex
    * @param {Object} config
    * @param {Object} transformFunction
    * @param {Float32Array} overlapBuffer
-   * @returns {Float32Array}
+   * @param {Float32Array} destination
+   * @param {i32} destinationOffset
    */
   function transformLongBlock(
     samples,
     bandIndex,
     config,
     transformFunction,
-    overlapBuffer
+    overlapBuffer,
+    destination,
+    destinationOffset
   ) {
     const mdctInput = scratch.transformBuffers[transformFunction.size]
     mdctInput.fill(0)
@@ -80,11 +60,24 @@ export function transformSpectrum(context) {
     applyTailWindowing(samples, overlapBuffer, config.size)
     mdctInput.set(samples, config.windowStart + MDCT_OVERLAP_SIZE)
 
-    let spectrum = transformFunction.transform(mdctInput, scratch.fftBuffers)
     if (bandIndex > 0) {
-      spectrum = reverseSpectrum(spectrum, scratch.reversalBuffers)
+      const spectrum = transformFunction.transform(
+        mdctInput,
+        scratch.fftBuffers,
+        scratch.outputBuffers[config.size]
+      )
+      destination.set(
+        reverseSpectrum(spectrum, scratch.reversalBuffers),
+        destinationOffset
+      )
+    } else {
+      transformFunction.transform(
+        mdctInput,
+        scratch.fftBuffers,
+        destination,
+        destinationOffset
+      )
     }
-    return spectrum
   }
 
   /**
@@ -92,11 +85,20 @@ export function transformSpectrum(context) {
    * @param {i32} bandIndex
    * @param {Object} config
    * @param {Float32Array} overlapBuffer
-   * @returns {Float32Array}
+   * @param {Float32Array} destination
+   * @param {i32} destinationOffset
    */
-  function transformShortBlocks(samples, bandIndex, config, overlapBuffer) {
+  function transformShortBlocks(
+    samples,
+    bandIndex,
+    config,
+    overlapBuffer,
+    destination,
+    destinationOffset
+  ) {
     const numBlocks = 1 << (config.size === 256 ? 3 : 2)
-    const output = new Float32Array(config.size)
+    const mdctInput = scratch.transformBuffers[MDCT_SIZE_SHORT]
+    const shortOutput = scratch.outputBuffers[MDCT_SHORT_BLOCK_SIZE]
 
     for (let block = 0; block < numBlocks; block++) {
       const blockStart = block * MDCT_SHORT_BLOCK_SIZE
@@ -104,24 +106,30 @@ export function transformSpectrum(context) {
         blockStart,
         blockStart + MDCT_SHORT_BLOCK_SIZE
       )
-      const mdctInput = scratch.transformBuffers[MDCT_SIZE_SHORT]
-      mdctInput.fill(0)
       mdctInput.set(overlapBuffer, 0)
 
       applyTailWindowing(blockSamples, overlapBuffer, MDCT_SHORT_BLOCK_SIZE)
       mdctInput.set(blockSamples, MDCT_OVERLAP_SIZE)
 
-      let spectrum = shortMdcts[bandIndex].transform(
-        mdctInput,
-        scratch.fftBuffers
-      )
       if (bandIndex > 0) {
-        spectrum = reverseSpectrum(spectrum, scratch.reversalBuffers)
+        const spectrum = shortMdcts[bandIndex].transform(
+          mdctInput,
+          scratch.fftBuffers,
+          shortOutput
+        )
+        destination.set(
+          reverseSpectrum(spectrum, scratch.reversalBuffers),
+          destinationOffset + blockStart
+        )
+      } else {
+        shortMdcts[bandIndex].transform(
+          mdctInput,
+          scratch.fftBuffers,
+          destination,
+          destinationOffset + blockStart
+        )
       }
-      output.set(spectrum, blockStart)
     }
-
-    return output
   }
 
   /**
@@ -146,15 +154,30 @@ export function transformSpectrum(context) {
     const { bands, blockModes, originalFrame } = input
     const coefficients = new Float32Array(512)
 
-    bands.forEach((bandSamples, bandIndex) => {
-      const transformed = transformBand(
-        bandSamples,
-        bandIndex,
-        blockModes[bandIndex],
-        overlapBuffers[bandIndex]
-      )
-      coefficients.set(transformed, calculateBandOffset(bandIndex))
-    })
+    for (let bandIndex = 0; bandIndex < bands.length; bandIndex++) {
+      const config = MDCT_BAND_CONFIGS[bandIndex]
+      const offset = calculateBandOffset(bandIndex)
+      if (blockModes[bandIndex] === 0) {
+        transformLongBlock(
+          bands[bandIndex],
+          bandIndex,
+          config,
+          longMdcts[bandIndex],
+          overlapBuffers[bandIndex],
+          coefficients,
+          offset
+        )
+      } else {
+        transformShortBlocks(
+          bands[bandIndex],
+          bandIndex,
+          config,
+          overlapBuffers[bandIndex],
+          coefficients,
+          offset
+        )
+      }
+    }
 
     return { bands, coefficients, blockModes, originalFrame }
   }

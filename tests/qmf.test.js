@@ -15,20 +15,14 @@ function analyzePair(input, delay, scratch) {
     new Float32Array(input.length / 2),
     new Float32Array(input.length / 2),
   ]
-  analyzeQmf(window, bands, scratch)
+  analyzeQmf(window, bands)
   delay.set(window.subarray(input.length))
   return bands
 }
 
-function synthesizePair(bands, state, scratch) {
+function synthesizePair(bands, state) {
   const output = new Float32Array(bands[0].length * 2)
-  state.delayRow = synthesizeQmf(
-    bands,
-    state.delay,
-    state.delayRow,
-    output,
-    scratch
-  )
+  state.delayRow = synthesizeQmf(bands, state.delay, state.delayRow, output)
   return output
 }
 
@@ -49,8 +43,7 @@ describe('QMF Analysis and Synthesis', () => {
       [new Float32Array([0.75]), new Float32Array([0.25])],
       state.delay,
       state.delayRow,
-      new Float32Array(2),
-      qmfScratch
+      new Float32Array(2)
     )
     expect(state.delay[0]).toBe(1)
     expect(state.delay[1]).toBe(0.5)
