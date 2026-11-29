@@ -602,7 +602,10 @@ async function decodeFile(inputFile, outputFile, options) {
     const decodedFrames = AudioProcessor.decodeStream(reader, {
       channelCount: metadata.channelCount,
       primingSampleCount: metadata.primingSampleCount,
-      sampleCount: metadata.sampleCount,
+      sampleCount:
+        metadata.sampleCount > 0
+          ? metadata.sampleCount
+          : Number.POSITIVE_INFINITY,
       onProgress,
     })
 

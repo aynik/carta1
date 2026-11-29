@@ -18,7 +18,7 @@ class Carta1Worker {
   /**
    * Create a new ATRAC1 codec worker
    *
-   * @param {string} [workerPath='atrac1-worker.min.js'] - Path to the worker script
+   * @param {string} [workerPath='carta1-worker.min.js'] - Path to the worker script
    */
   constructor(workerPath = 'carta1-worker.min.js') {
     this.worker = new Worker(workerPath)
@@ -71,22 +71,24 @@ class Carta1Worker {
    * @param {number} [options.transientThresholdLow] - Low band transient threshold
    * @param {number} [options.transientThresholdMid] - Mid band transient threshold
    * @param {number} [options.transientThresholdHigh] - High band transient threshold
+   * @param {string} [title] - Optional AEA title
    * @returns {Promise<Object>} Encoding result
    * @returns {Blob} returns.aeaBlob - ATRAC1 encoded audio blob
-   * @returns {Object} returns.shortBlockData - Short block frame indices
    */
-  async encode(pcmData, options = {}) {
+  async encode(pcmData, options = {}, title) {
     const jobId = this.nextJobId++
     return new Promise((resolve, reject) => {
       this.jobs.set(jobId, { resolve, reject })
       try {
         // Ensure plain object for serialization
-        const plainOptions = { ...options }
+        const { title: optionTitle, ...plainOptions } = options || {}
+        const resolvedTitle = title ?? optionTitle
         this.worker.postMessage({
           jobId,
           type: 'encode',
           pcmData,
           options: plainOptions,
+          ...(resolvedTitle !== undefined ? { title: resolvedTitle } : {}),
         })
       } catch (error) {
         this.jobs.delete(jobId)
@@ -168,6 +170,10 @@ class Carta1Worker {
     if (this.worker) {
       this.worker.terminate()
       this.worker = null
+    }
+    const error = new Error('Worker terminated')
+    for (const [, { reject }] of this.jobs) {
+      reject(error)
     }
     this.jobs.clear()
   }

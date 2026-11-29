@@ -58,6 +58,12 @@ export class AeaFile {
     sampleCount = 0,
     primingSampleCount = STREAM_PRIMING_SAMPLES
   ) {
+    if (channelCount !== 1 && channelCount !== 2) {
+      throw new RangeError(`Unsupported channel count: ${channelCount}`)
+    }
+    if (!Number.isInteger(frameCount) || frameCount < 0) {
+      throw new RangeError(`Invalid frame count: ${frameCount}`)
+    }
     const header = new Uint8Array(AEA_HEADER_SIZE)
     const view = new DataView(header.buffer)
     header.set(AEA_MAGIC, 0)
@@ -85,7 +91,7 @@ export class AeaFile {
    * @throws {Error} If the header is invalid
    */
   static parseHeader(header) {
-    if (header.length !== AEA_HEADER_SIZE) {
+    if (!(header instanceof Uint8Array) || header.length !== AEA_HEADER_SIZE) {
       throw new Error(`Header must be ${AEA_HEADER_SIZE} bytes`)
     }
 
@@ -95,22 +101,28 @@ export class AeaFile {
       }
     }
 
+    const channelCount = header[AEA_CHANNEL_COUNT_OFFSET]
+    if (channelCount !== 1 && channelCount !== 2) {
+      throw new Error(`Unsupported channel count: ${channelCount}`)
+    }
+
     const view = new DataView(
       header.buffer,
       header.byteOffset,
       header.byteLength
     )
-    const titleEnd = header.indexOf(0, AEA_TITLE_OFFSET)
-    const titleLength =
-      titleEnd === -1 ? AEA_TITLE_SIZE : titleEnd - AEA_TITLE_OFFSET
-    const title = UTF8_DECODER.decode(
-      header.subarray(AEA_TITLE_OFFSET, AEA_TITLE_OFFSET + titleLength)
+    const titleRegion = header.subarray(
+      AEA_TITLE_OFFSET,
+      AEA_TITLE_OFFSET + AEA_TITLE_SIZE
     )
+    const titleEnd = titleRegion.indexOf(0)
+    const titleLength = titleEnd === -1 ? AEA_TITLE_SIZE : titleEnd
+    const title = UTF8_DECODER.decode(titleRegion.subarray(0, titleLength))
 
     return {
       title,
       frameCount: view.getUint32(AEA_FRAME_COUNT_OFFSET, true),
-      channelCount: header[AEA_CHANNEL_COUNT_OFFSET],
+      channelCount,
       primingSampleCount: view.getUint32(AEA_PRIMING_SAMPLE_COUNT_OFFSET, true),
       sampleCount: view.getUint32(AEA_SOURCE_SAMPLE_COUNT_OFFSET, true),
     }

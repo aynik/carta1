@@ -90,7 +90,7 @@ export class AudioProcessor {
    * @returns {Promise<Blob>}
    */
   static async createAeaBlob(encodedFrames, options = {}) {
-    const { title = 'encoded by atrac1.js', channelCount = 1 } = options
+    const { title = 'encoded by carta1', channelCount = 1 } = options
     const frames = []
     for await (const frame of encodedFrames) {
       frames.push(serializeFrame(frame))
@@ -129,7 +129,7 @@ export class AudioProcessor {
       }
       offset += SOUND_UNIT_SIZE
     }
-    return { info, frameData }
+    return { header, info, frameData }
   }
 
   /**

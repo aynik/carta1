@@ -188,6 +188,23 @@ describe('AudioProcessor', () => {
       expect(peakSample).toBe(impulseSample)
     })
 
+    it('decodes standard AEA files with zero source sample count', async () => {
+      const channels = [
+        TEST_SIGNALS.sine(440, 44100, SAMPLES_PER_FRAME * 2),
+        TEST_SIGNALS.sine(880, 44100, SAMPLES_PER_FRAME * 2),
+      ]
+      const aea = await encodeAeaPcm(channels, { title: 'hardware' })
+      // Clear carta1 extension fields (primingSampleCount & sampleCount) to match standard/hardware AEA
+      const view = new DataView(aea.buffer, aea.byteOffset, aea.byteLength)
+      view.setUint32(268, 0, true)
+      view.setUint32(272, 0, true)
+
+      const decoded = await decodeAeaPcm(aea)
+      expect(decoded).toHaveLength(2)
+      expect(decoded[0].length).toBe(SAMPLES_PER_FRAME * 3)
+      expect(decoded[1].length).toBe(SAMPLES_PER_FRAME * 3)
+    })
+
     it('rejects unsupported PCM input', async () => {
       await expect(encodeAeaPcm([])).rejects.toThrow(
         'one or two Float32 channels'

@@ -130,5 +130,23 @@ describe('Serialization', () => {
       header[0] = 0xff // Invalidate magic number (should be 0x00)
       expect(() => AeaFile.parseHeader(header)).toThrow('Invalid AEA file')
     })
+
+    it('clamps non-NUL-terminated 256-byte titles to the title field', () => {
+      const header = AeaFile.createHeader('', 123, 2)
+      header.fill(0x41, 4, 4 + 256)
+      const parsed = AeaFile.parseHeader(header)
+      expect(parsed.title).toBe('A'.repeat(256))
+      expect(parsed.frameCount).toBe(123)
+      expect(parsed.channelCount).toBe(2)
+    })
+
+    it('rejects invalid channel counts in header creation and parsing', () => {
+      expect(() => AeaFile.createHeader('Test', 1, 0)).toThrow(RangeError)
+      const header = AeaFile.createHeader('Test', 1, 1)
+      header[264] = 0
+      expect(() => AeaFile.parseHeader(header)).toThrow(
+        'Unsupported channel count'
+      )
+    })
   })
 })

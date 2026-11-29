@@ -23,32 +23,28 @@ import { SAMPLE_RATE } from '../core/constants.js'
  */
 async function encodeAtrac(pcmData, options, title) {
   title = title ?? 'encoded by carta1'
-  try {
-    const audioFrames = AudioProcessor.frameBufferToFrames(pcmData)
-    const channelCount = pcmData.length
+  const channels = pcmData instanceof Float32Array ? [pcmData] : pcmData
+  const audioFrames = AudioProcessor.frameBufferToFrames(channels)
+  const channelCount = channels.length
 
-    // Create encoder options from provided settings
-    const encoderOptions = new EncoderOptions(options)
+  // Create encoder options from provided settings
+  const encoderOptions = new EncoderOptions(options)
 
-    const encodedFrames = AudioProcessor.encodeStream(audioFrames, {
-      channelCount,
-      encoderOptions,
-    })
+  const encodedFrames = AudioProcessor.encodeStream(audioFrames, {
+    channelCount,
+    encoderOptions,
+  })
 
-    const frameArray = await AudioProcessor.collectFrames(encodedFrames)
+  const frameArray = await AudioProcessor.collectFrames(encodedFrames)
 
-    const aeaBlob = await AudioProcessor.createAeaBlob(frameArray, {
-      title,
-      channelCount,
-      sampleCount: pcmData[0].length,
-    })
+  const aeaBlob = await AudioProcessor.createAeaBlob(frameArray, {
+    title,
+    channelCount,
+    sampleCount: channels[0].length,
+  })
 
-    // Return the blob
-    return { aeaBlob }
-  } catch (error) {
-    console.error('Worker encode error:', error)
-    throw error
-  }
+  // Return the blob
+  return { aeaBlob }
 }
 
 /**
@@ -71,7 +67,8 @@ function getEncoderOptionsMetadata() {
  * @returns {Promise<Object>} WAV blob and decoding info
  */
 async function decodeAtrac(aea) {
-  const { header, aeaData, info } = aea
+  const { header, aeaData, frameData, info } = aea
+  const frames = aeaData ?? frameData
 
   // Use provided info, or fall back to header parsing, or defaults
   let decodingInfo
@@ -84,11 +81,14 @@ async function decodeAtrac(aea) {
     decodingInfo = { channelCount: 2, sampleRate: SAMPLE_RATE }
   }
 
-  const encodedFrameStream = AudioProcessor.deserializedFrameStream(aeaData)
+  const encodedFrameStream = AudioProcessor.deserializedFrameStream(frames)
   const decodedFrames = AudioProcessor.decodeStream(encodedFrameStream, {
     channelCount: decodingInfo.channelCount,
     primingSampleCount: decodingInfo.primingSampleCount,
-    sampleCount: decodingInfo.sampleCount,
+    sampleCount:
+      decodingInfo.sampleCount > 0
+        ? decodingInfo.sampleCount
+        : Number.POSITIVE_INFINITY,
   })
 
   const pcmFrames = await AudioProcessor.collectFrames(decodedFrames)
@@ -137,7 +137,6 @@ self.onmessage = async (e) => {
 
     self.postMessage({ jobId, result })
   } catch (error) {
-    console.error('Worker error:', error)
     self.postMessage({ jobId, error: error.message })
   }
 }

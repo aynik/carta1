@@ -29,10 +29,16 @@ export class AeaReader {
    */
   async loadMetadata() {
     const handle = await fs.promises.open(this.filePath, 'r')
-    const buffer = Buffer.alloc(AEA_HEADER_SIZE)
-    await handle.read(buffer, 0, AEA_HEADER_SIZE, 0)
-    await handle.close()
-    this.metadata = AeaFile.parseHeader(buffer)
+    try {
+      const buffer = Buffer.alloc(AEA_HEADER_SIZE)
+      const { bytesRead } = await handle.read(buffer, 0, AEA_HEADER_SIZE, 0)
+      if (bytesRead !== AEA_HEADER_SIZE) {
+        throw new Error(`Header must be ${AEA_HEADER_SIZE} bytes`)
+      }
+      this.metadata = AeaFile.parseHeader(buffer)
+    } finally {
+      await handle.close()
+    }
   }
 
   /**

@@ -61,4 +61,10 @@ describe('AeaReader', () => {
     }
     expect(frames.length).toBe(1)
   })
+
+  it('rejects a truncated AEA header', async () => {
+    fs.writeFileSync(testFilePath, Buffer.from([0x00, 0x08, 0x00, 0x00]))
+    const reader = new AeaReader(testFilePath)
+    await expect(reader.loadMetadata()).rejects.toThrow('Header must be 2048')
+  })
 })

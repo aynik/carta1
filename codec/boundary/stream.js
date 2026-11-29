@@ -173,6 +173,7 @@ export class AeaStreamingDecoder {
     this.sampleCount = sampleCount
     this.timelinePosition = 0
     this.emittedSamples = 0
+    this.finalized = false
     this.leftFrame = null
     this.leftDecoder = decode()
     this.rightDecoder = channelCount === 2 ? decode() : null
@@ -183,17 +184,22 @@ export class AeaStreamingDecoder {
    * @returns {AsyncGenerator<object>}
    */
   async *frames(frames) {
+    if (this.finalized) {
+      throw new Error('ATRAC1 decoder has already been finalized')
+    }
     for await (const frame of frames) {
       if (this.channelCount === 1) {
-        yield this.trim(this.leftDecoder(frame))
+        const trimmed = this.trim(this.leftDecoder(frame))
+        if (trimmed !== null) yield trimmed
         this.reportProgress()
       } else if (this.leftFrame === null) {
         this.leftFrame = frame
       } else {
-        yield this.trim([
+        const trimmed = this.trim([
           this.leftDecoder(this.leftFrame),
           this.rightDecoder(frame),
         ])
+        if (trimmed !== null) yield trimmed
         this.leftFrame = null
         this.reportProgress()
       }
@@ -206,11 +212,14 @@ export class AeaStreamingDecoder {
    * @returns {Generator<[Float32Array, Float32Array]>}
    */
   *finish() {
+    if (this.finalized) return
+    this.finalized = true
     if (this.channelCount === 2 && this.leftFrame !== null) {
-      yield this.trim([
+      const trimmed = this.trim([
         this.leftDecoder(this.leftFrame),
         this.rightDecoder(createDummyFrame()),
       ])
+      if (trimmed !== null) yield trimmed
       this.leftFrame = null
       this.reportProgress()
     }
@@ -228,7 +237,7 @@ export class AeaStreamingDecoder {
    * Apply stream priming and visible-length trimming once per PCM frame.
    *
    * @param {object} frame
-   * @returns {object}
+   * @returns {object|null}
    * @private
    */
   trim(frame) {
@@ -237,6 +246,8 @@ export class AeaStreamingDecoder {
     const count = Math.max(0, Math.min(SAMPLES_PER_FRAME - start, remaining))
     this.timelinePosition += SAMPLES_PER_FRAME
     this.emittedSamples += count
+    if (count === 0) return null
+    if (start === 0 && count === SAMPLES_PER_FRAME) return frame
     if (this.channelCount === 1) return frame.slice(start, start + count)
     return frame.map((channel) => channel.slice(start, start + count))
   }
@@ -337,7 +348,8 @@ export async function decodeAeaPcm(input) {
   const decoder = createAeaStreamingDecoder({
     channelCount: info.channelCount,
     primingSampleCount: info.primingSampleCount,
-    sampleCount: info.sampleCount,
+    sampleCount:
+      info.sampleCount > 0 ? info.sampleCount : Number.POSITIVE_INFINITY,
   })
   const frames = (async function* () {
     for (
