@@ -7,7 +7,11 @@ import {
   QMF_SYNTHESIS_DELAY_SAMPLES,
 } from '../core/constants.js'
 
-/** Persistent delay state for one two-band QMF synthesis stage. */
+/**
+ * Persistent delay state for one two-band QMF synthesis stage.
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
+ */
 export class QmfSynthesisState {
   /** Allocate the circular polyphase delay ring at row zero. */
   constructor() {
@@ -27,7 +31,11 @@ export class QmfSynthesisState {
   }
 }
 
-/** Committed cross-frame history for ATRAC1 decoding. */
+/**
+ * Committed cross-frame history for ATRAC1 decoding.
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
+ */
 export class DecoderState {
   /** Allocate neutral QMF and IMDCT overlap histories. */
   constructor() {

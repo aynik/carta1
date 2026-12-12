@@ -11,6 +11,8 @@ import { throwError } from '../utils.js'
 
 /**
  * Base class for MDCT and IMDCT transforms
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
  */
 class MdctBase {
   /**
@@ -38,6 +40,8 @@ class MdctBase {
 
 /**
  * Forward MDCT transform
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
  */
 export class MDCT extends MdctBase {
   /**
@@ -56,13 +60,22 @@ export class MDCT extends MdctBase {
     destination = null,
     destinationOffset = 0
   ) {
-    const { halfSize, quarterSize, fftSize, sinCosTable } = this
+    /** @type {i32} */
+    const halfSize = this.halfSize
+    /** @type {i32} */
+    const quarterSize = this.quarterSize
+    /** @type {i32} */
+    const fftSize = this.fftSize
+    /** @type {Float64Array} */
+    const sinCosTable = this.sinCosTable
     const buffers =
       mdctBuffers?.[fftSize] ??
       throwError(`MDCT.transform: mdctBuffers[${fftSize}] is required`)
+    /** @type {Float32Array} */
     const real =
       buffers?.real ??
       throwError(`MDCT.transform: mdctBuffers[${fftSize}].real is required`)
+    /** @type {Float32Array} */
     const imag =
       buffers?.imaginary ??
       throwError(
@@ -107,6 +120,7 @@ export class MDCT extends MdctBase {
     FFT.transform(real, imag)
 
     // Post-FFT processing
+    /** @type {Float32Array} */
     const output = destination ?? new Float32Array(halfSize)
     for (let i = 0; i < fftSize; i++) {
       const c = sinCosTable[i * 2]
@@ -124,6 +138,8 @@ export class MDCT extends MdctBase {
 
 /**
  * Inverse MDCT transform
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
  */
 export class IMDCT extends MdctBase {
   constructor(size, scale = null) {
@@ -146,13 +162,24 @@ export class IMDCT extends MdctBase {
     destination = null,
     destinationOffset = 0
   ) {
-    const { size, halfSize, quarterSize, fftSize, sinCosTable } = this
+    /** @type {i32} */
+    const size = this.size
+    /** @type {i32} */
+    const halfSize = this.halfSize
+    /** @type {i32} */
+    const quarterSize = this.quarterSize
+    /** @type {i32} */
+    const fftSize = this.fftSize
+    /** @type {Float64Array} */
+    const sinCosTable = this.sinCosTable
     const buffers =
       mdctBuffers?.[fftSize] ??
       throwError(`IMDCT.transform: mdctBuffers[${fftSize}] is required`)
+    /** @type {Float32Array} */
     const real =
       buffers?.real ??
       throwError(`IMDCT.transform: mdctBuffers[${fftSize}].real is required`)
+    /** @type {Float32Array} */
     const imag =
       buffers?.imaginary ??
       throwError(
@@ -177,9 +204,11 @@ export class IMDCT extends MdctBase {
     FFT.transform(real, imag)
 
     // Post-FFT butterfly
+    /** @type {Float32Array} */
     const output = destination ?? new Float32Array(size)
+    const halfFftSize = fftSize >> 1
 
-    for (let i = 0; i < fftSize / 2; i++) {
+    for (let i = 0; i < halfFftSize; i++) {
       const i2 = i * 2
       const c = sinCosTable[i2]
       const s = sinCosTable[i2 + 1]
@@ -195,8 +224,8 @@ export class IMDCT extends MdctBase {
       output[destinationOffset + n4 - 1 - i2] = -i1
     }
 
-    for (let i = fftSize / 2; i < fftSize; i++) {
-      const idx = (i - fftSize / 2) * 2 + n4
+    for (let i = halfFftSize; i < fftSize; i++) {
+      const idx = (i - halfFftSize) * 2 + n4
       const i2 = i * 2
       const c = sinCosTable[i2]
       const s = sinCosTable[i2 + 1]

@@ -12,7 +12,11 @@ import {
 } from '../core/constants.js'
 import { SPECS_PER_BFU } from '../core/tables.js'
 
-/** Committed cross-frame history for ATRAC1 encoding. */
+/**
+ * Committed cross-frame history for ATRAC1 encoding.
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
+ */
 export class EncoderState {
   /** Allocate neutral QMF delays, transient history, and MDCT overlap rows. */
   constructor() {
@@ -52,7 +56,11 @@ export class EncoderState {
   }
 }
 
-/** Fixed FFT work buffers for transient detection across subbands. */
+/**
+ * Fixed FFT work buffers for transient detection across subbands.
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
+ */
 export class TransientAnalysisScratch {
   /** Allocate reusable complex FFT and magnitude rows per FFT size. */
   constructor() {
@@ -71,7 +79,11 @@ export class TransientAnalysisScratch {
   }
 }
 
-/** Reusable per-stream scratch storage for Sound-Unit bit allocation. */
+/**
+ * Reusable per-stream scratch storage for Sound-Unit bit allocation.
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
+ */
 export class SoundUnitAllocationScratch {
   /** Allocate fixed BFU coefficient rows and solver work arrays. */
   constructor() {

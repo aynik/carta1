@@ -91,15 +91,26 @@ export function synthesizeQmf(inputBands, delay, delayRow, output) {
 
     let even = 0
     let odd = 0
-    let row = delayRow === 0 ? QMF_SYNTHESIS_DELAY_ROWS - 1 : delayRow - 1
-    for (let term = 0; term < QMF_SYNTHESIS_TERMS; term++) {
-      even += delay[row * 2 + 1] * QMF_ODD[term]
-      odd += delay[row * 2] * QMF_EVEN[term]
-      row = row === 0 ? QMF_SYNTHESIS_DELAY_ROWS - 1 : row - 1
+    let row = delayRow - 1
+    if (row < 0) row = QMF_SYNTHESIS_DELAY_ROWS - 1
+    let term = 0
+    for (let r = row; r >= 0; r--) {
+      even += delay[r * 2 + 1] * QMF_ODD[term]
+      odd += delay[r * 2] * QMF_EVEN[term]
+      term++
+    }
+    for (
+      let r = QMF_SYNTHESIS_DELAY_ROWS - 1;
+      term < QMF_SYNTHESIS_TERMS;
+      r--
+    ) {
+      even += delay[r * 2 + 1] * QMF_ODD[term]
+      odd += delay[r * 2] * QMF_EVEN[term]
+      term++
     }
     output[sample * 2] = even
     output[sample * 2 + 1] = odd
-    delayRow = delayRow === 0 ? QMF_SYNTHESIS_DELAY_ROWS - 1 : delayRow - 1
+    delayRow = row
   }
   return delayRow
 }

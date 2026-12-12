@@ -91,8 +91,9 @@ export function synthesizeSpectrum(context) {
    * @param {i32} bandIndex
    * @param {Float32Array} overlapBuffer
    * @param {Object} config
-   * @param {Object} transformFunction
+   * @param {IMDCT} transformFunction
    * @returns {Float32Array}
+   * @nativeUnchecked Band geometry bounds all transform and overlap buffers.
    */
   function inverseLongBlock(
     coefficients,
@@ -101,24 +102,28 @@ export function synthesizeSpectrum(context) {
     config,
     transformFunction
   ) {
+    /** @type {i32} */
+    const bandSize = config.size
     let blockSpectrum = coefficients
     if (bandIndex > 0) {
       blockSpectrum = reverseSpectrum(coefficients, scratch.reversalBuffers)
     }
 
+    /** @type {Float32Array} */
     const inverse = transformFunction.transform(
       blockSpectrum,
       scratch.fftBuffers,
       scratch.outputBuffers[transformFunction.size]
     )
     const inverseStart = inverse.length >> 2
+    /** @type {Float32Array} */
     const inverseBuffer = scratch.transformBuffers[MAX_MDCT_SIZE]
 
-    for (let i = 0; i < config.size; i++) {
+    for (let i = 0; i < bandSize; i++) {
       inverseBuffer[i] = inverse[inverseStart + i]
     }
 
-    const tailOffset = config.size * 2 - MDCT_TAIL_WINDOW_SIZE
+    const tailOffset = bandSize * 2 - MDCT_TAIL_WINDOW_SIZE
     for (let i = 0; i < MDCT_TAIL_WINDOW_SIZE; i++) {
       previousTail[i] = overlapBuffer[tailOffset + i]
     }
@@ -134,17 +139,17 @@ export function synthesizeSpectrum(context) {
       MDCT_TAIL_WINDOW_SIZE
     )
 
-    const copyLength = config.size - 32
+    const copyLength = bandSize - 32
     for (let i = 0; i < copyLength; i++) {
       overlapBuffer[32 + i] = inverseBuffer[MDCT_TAIL_WINDOW_SIZE + i]
     }
 
     for (let i = 0; i < MDCT_TAIL_WINDOW_SIZE; i++) {
       overlapBuffer[tailOffset + i] =
-        inverseBuffer[config.size - MDCT_TAIL_WINDOW_SIZE + i]
+        inverseBuffer[bandSize - MDCT_TAIL_WINDOW_SIZE + i]
     }
 
-    return overlapBuffer.subarray(0, config.size)
+    return overlapBuffer.subarray(0, bandSize)
   }
 
   /**
@@ -153,13 +158,18 @@ export function synthesizeSpectrum(context) {
    * @param {Float32Array} overlapBuffer
    * @param {Object} config
    * @returns {Float32Array}
+   * @nativeUnchecked Band geometry bounds all transform and overlap buffers.
    */
   function inverseShortBlocks(coefficients, bandIndex, overlapBuffer, config) {
-    const numBlocks = 1 << (config.size === 256 ? 3 : 2)
+    /** @type {i32} */
+    const bandSize = config.size
+    const numBlocks = 1 << (bandSize === 256 ? 3 : 2)
+    /** @type {Float32Array} */
     const inverseBuffer = scratch.transformBuffers[MAX_MDCT_SIZE]
+    /** @type {Float32Array} */
     const shortOutput = scratch.outputBuffers[MDCT_SIZE_SHORT]
 
-    const tailOffset = config.size * 2 - MDCT_TAIL_WINDOW_SIZE
+    const tailOffset = bandSize * 2 - MDCT_TAIL_WINDOW_SIZE
     for (let i = 0; i < MDCT_TAIL_WINDOW_SIZE; i++) {
       previousTail[i] = overlapBuffer[tailOffset + i]
     }
@@ -174,6 +184,7 @@ export function synthesizeSpectrum(context) {
         blockSpectrum = reverseSpectrum(blockSpectrum, scratch.reversalBuffers)
       }
 
+      /** @type {Float32Array} */
       const inverse = shortImdct.transform(
         blockSpectrum,
         scratch.fftBuffers,
@@ -204,10 +215,10 @@ export function synthesizeSpectrum(context) {
 
     for (let i = 0; i < MDCT_TAIL_WINDOW_SIZE; i++) {
       overlapBuffer[tailOffset + i] =
-        inverseBuffer[config.size - MDCT_TAIL_WINDOW_SIZE + i]
+        inverseBuffer[bandSize - MDCT_TAIL_WINDOW_SIZE + i]
     }
 
-    return overlapBuffer.subarray(0, config.size)
+    return overlapBuffer.subarray(0, bandSize)
   }
 
   /**

@@ -12,6 +12,22 @@ import {
 } from './core/tables.js'
 
 /**
+ * Dequantize one BFU's integer symbols into the target spectrum slice.
+ *
+ * @param {Int32Array} quantized
+ * @param {Float32Array} coefficients
+ * @param {i32} position
+ * @param {number} invScale
+ * @nativeUnchecked BFU geometry bounds both quantized and spectrum arrays.
+ */
+function dequantizeBfu(quantized, coefficients, position, invScale) {
+  const length = quantized.length
+  for (let i = 0; i < length; i++) {
+    coefficients[position + i] = quantized[i] * invScale
+  }
+}
+
+/**
  * Reconstruct the continuous ATRAC1 spectrum.
  *
  * @returns {Function}
@@ -23,13 +39,14 @@ export function dequantize() {
    */
   return (frameData) => {
     const coefficients = new Float32Array(512)
-    const {
-      nBfu,
-      scaleFactorIndices,
-      wordLengthIndices,
-      quantizedCoefficients,
-      blockModes,
-    } = frameData
+    /** @type {i32} */
+    const nBfu = frameData.nBfu
+    /** @type {Int32Array} */
+    const scaleFactorIndices = frameData.scaleFactorIndices
+    /** @type {Int32Array} */
+    const wordLengthIndices = frameData.wordLengthIndices
+    const quantizedCoefficients = frameData.quantizedCoefficients
+    const blockModes = frameData.blockModes
 
     for (let bfu = 0; bfu < nBfu; bfu++) {
       const bitsPerSample = WORD_LENGTH_BITS[wordLengthIndices[bfu]]
@@ -47,9 +64,7 @@ export function dequantize() {
         (1 << (bitsPerSample - QUANTIZATION_SIGN_BIT_SHIFT)) - 1
       const invScale = scaleFactor / quantRange
 
-      for (let i = 0; i < quantized.length; i++) {
-        coefficients[position + i] = quantized[i] * invScale
-      }
+      dequantizeBfu(quantized, coefficients, position, invScale)
     }
 
     return { coefficients, blockModes }

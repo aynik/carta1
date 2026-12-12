@@ -10,7 +10,11 @@ import {
   QMF_HIGH_BAND_DELAY,
 } from '../core/constants.js'
 
-/** Reusable windows for two-band QMF analysis and high-band alignment. */
+/**
+ * Reusable windows for two-band QMF analysis and high-band alignment.
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
+ */
 export class QmfScratch {
   /** Allocate sliding analysis windows and high-band delay windows. */
   constructor() {
@@ -24,7 +28,11 @@ export class QmfScratch {
   }
 }
 
-/** Fixed work vectors for forward MDCT and inverse IMDCT band transforms. */
+/**
+ * Fixed work vectors for forward MDCT and inverse IMDCT band transforms.
+ *
+ * @nativeStable Own data descriptors and field order stay fixed after construction.
+ */
 export class MdctScratch {
   /** Allocate input/output framing buffers, complex FFT rows, and reversal buffers. */
   constructor() {

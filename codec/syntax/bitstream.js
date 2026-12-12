@@ -58,17 +58,16 @@ function unpackBitsUnchecked(buffer, bitPosition, bitCount) {
 }
 
 /**
- * Pack bits into a buffer at a specific bit position
+ * Pack an already-validated bit count into a buffer.
+ *
  * @param {Uint8Array} buffer - Destination buffer
  * @param {i32} bitPosition - Bit position to start writing at
  * @param {number} value - Value to pack
- * @param {number} bitCount - Number of bits to pack
+ * @param {i32} width - Validated number of bits to pack (1..32)
  * @returns {void}
+ * @nativeUnchecked Callers pass bounded bit positions and widths.
  */
-export function packBits(buffer, bitPosition, value, bitCount) {
-  const width = assertBitCount(bitCount)
-  if (width === 0) return
-
+function packBitsUnchecked(buffer, bitPosition, value, width) {
   let byteIndex = bitPosition >> 3
   let bitOffset = bitPosition & 7
   const bufferLength = buffer.length
@@ -99,6 +98,20 @@ export function packBits(buffer, bitPosition, value, bitCount) {
     byteIndex++
     bitOffset = 0
   }
+}
+
+/**
+ * Pack bits into a buffer at a specific bit position
+ * @param {Uint8Array} buffer - Destination buffer
+ * @param {i32} bitPosition - Bit position to start writing at
+ * @param {number} value - Value to pack
+ * @param {number} bitCount - Number of bits to pack
+ * @returns {void}
+ */
+export function packBits(buffer, bitPosition, value, bitCount) {
+  const width = assertBitCount(bitCount)
+  if (width === 0) return
+  packBitsUnchecked(buffer, bitPosition, value, width)
 }
 
 /**

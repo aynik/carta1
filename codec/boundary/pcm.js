@@ -141,6 +141,7 @@ export function createPcmWaveHeader({ sampleCount, sampleRate, channels }) {
  *
  * @param {Float32Array[]} channels
  * @returns {Uint8Array}
+ * @nativeUnchecked Channel geometry is validated before writing the output.
  */
 export function interleavePcm16(channels) {
   if (
@@ -153,16 +154,41 @@ export function interleavePcm16(channels) {
   ) {
     throw new RangeError('PCM must contain equally sized Float32 channels')
   }
+  const channelCount = channels.length
   const sampleCount = channels[0].length
   const output = new Uint8Array(
-    sampleCount * channels.length * WAV_BYTES_PER_SAMPLE
+    sampleCount * channelCount * WAV_BYTES_PER_SAMPLE
   )
-  const view = new DataView(output.buffer)
+  if (channelCount === 2) {
+    const left = channels[0]
+    const right = channels[1]
+    for (let sample = 0; sample < sampleCount; sample++) {
+      const offset = sample << 2
+      const first = floatToPcm16(left[sample]) | 0
+      const second = floatToPcm16(right[sample]) | 0
+      output[offset] = first & 0xff
+      output[offset + 1] = (first >> 8) & 0xff
+      output[offset + 2] = second & 0xff
+      output[offset + 3] = (second >> 8) & 0xff
+    }
+    return output
+  }
+  if (channelCount === 1) {
+    const mono = channels[0]
+    for (let sample = 0; sample < sampleCount; sample++) {
+      const offset = sample << 1
+      const pcm = floatToPcm16(mono[sample]) | 0
+      output[offset] = pcm & 0xff
+      output[offset + 1] = (pcm >> 8) & 0xff
+    }
+    return output
+  }
   let offset = 0
-
   for (let sample = 0; sample < sampleCount; sample++) {
-    for (const channel of channels) {
-      view.setInt16(offset, floatToPcm16(channel[sample]), true)
+    for (let ch = 0; ch < channelCount; ch++) {
+      const pcm = floatToPcm16(channels[ch][sample]) | 0
+      output[offset] = pcm & 0xff
+      output[offset + 1] = (pcm >> 8) & 0xff
       offset += WAV_BYTES_PER_SAMPLE
     }
   }
