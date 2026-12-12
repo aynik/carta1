@@ -13,9 +13,11 @@ import { MDCT } from '../signal/mdct.js'
 import { reverseSpectrum } from '../signal/order.js'
 import { throwError } from '../utils.js'
 
+/** @type {MDCT[]} */
 const shortMdcts = MDCT_BAND_CONFIGS.map(
   ({ analysisScale }) => new MDCT(MDCT_SIZE_SHORT, analysisScale)
 )
+/** @type {MDCT[]} */
 const longMdcts = MDCT_BAND_CONFIGS.map(
   ({ longMdctSize, analysisScale }) => new MDCT(longMdctSize, analysisScale)
 )
@@ -39,7 +41,7 @@ export function transformSpectrum(context) {
    * @param {Float32Array} samples
    * @param {i32} bandIndex
    * @param {Object} config
-   * @param {Object} transformFunction
+   * @param {MDCT} transformFunction
    * @param {Float32Array} overlapBuffer
    * @param {Float32Array} destination
    * @param {i32} destinationOffset
